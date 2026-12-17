@@ -18,7 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// dev aid: OTTO_PREVIEW=main,entry,editor,new,code,settings,request,site,bypass,change,import,askdone walks through those
-    /// surfaces; with OTTO_SNAPSHOT_DIR each one is written there as a PNG. card, key, note, mac show the first
+    /// surfaces (settings-remote opens Settings ▸ Remote and leaves it open, close-settings closes it); with OTTO_SNAPSHOT_DIR each one is written there as a PNG. card, key, note, mac show the first
     /// entry of that kind, edit-card (-key...) edits it, new-card (-key...) starts a new one.
     private static func preview(_ surfaces: [String], dir: String?) async {
         try? await Task.sleep(for: .seconds(1.5))
@@ -70,6 +70,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if parts.count > 2, parts[2] == "back" { draft["focus"] = "cvc" }
                 ui.previewDraft = draft
                 ui.startEdit(nil, kind: k)
+            case "settings-remote":
+                // Settings ▸ Remote, left open: it looks at Tailscale every few seconds while it's in front
+                // Settings opens through the main window's openSettings
+                if SettingsOpener.action == nil { Presence.showMain(); try? await Task.sleep(for: .seconds(1)) }
+                Windows.shared.showSettings(tab: "remote")
+                try? await Task.sleep(for: .seconds(1))
+                NSApp.activate()
+                NSApp.windows.first { $0.title == "Remote" }?.makeKeyAndOrderFront(nil)
+                try? await Task.sleep(for: .seconds(0.5))
+                FileHandle.standardError.write("preview: windows \(NSApp.windows.map { "\($0.identifier?.rawValue ?? "-")/\($0.title)/\($0.isVisible)/key=\($0.isKeyWindow)" })\n".data(using: .utf8)!)
+                continue
+            case "close-settings":
+                // ...and not after it's closed
+                let w = NSApp.windows.first { ($0.identifier?.rawValue.contains("Settings") == true || $0.title == "Remote") && $0.isVisible }
+                w?.performClose(nil)
+                FileHandle.standardError.write("preview: closed \(w?.title ?? "nothing")\n".data(using: .utf8)!)
+                continue
             case "settings":
                 for tab in ["general", "browser", "agents", "remote", "vault"] {
                     Windows.shared.showSettings(tab: tab)
