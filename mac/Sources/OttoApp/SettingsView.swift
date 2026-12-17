@@ -392,7 +392,7 @@ private struct AgentSettings: View {
                     }
                 }
                 if !plugin {
-                    CopyLine(text: "/plugin marketplace add alfaoz/otto")
+                    CopyLine(text: "/plugin marketplace add brokenwineglass/otto")
                     CopyLine(text: "/plugin install otto@otto")
                 }
             } header: {

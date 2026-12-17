@@ -3,8 +3,8 @@
   "description": "Lets Claude log into sites and apps and fetch 2FA codes from your otto vault, without seeing your passwords. Needs Otto.app running.",
   "version": "0.7.0",
   "author": {
-    "name": "alfaoz",
-    "url": "https://alfaoz.dev"
+    "name": "broken wineglass studio",
+    "url": "https://brokenwineglass.studio"
   },
   "keywords": [
     "passwords",

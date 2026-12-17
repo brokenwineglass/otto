@@ -13,7 +13,7 @@ Download it at [otto.thunk.cc](https://otto.thunk.cc). It needs macOS 26 or late
 3. Connect your agents in Settings → Agents. Codex, Cursor, Gemini CLI, Windsurf, opencode, T3 Code and
    the Claude app each have a Connect button. In Claude Code, run:
    ```
-   /plugin marketplace add alfaoz/otto
+   /plugin marketplace add brokenwineglass/otto
    /plugin install otto@otto
    ```
    Any other agent can run `otto mcp` as an MCP server, or use the `otto` command (`otto help`).

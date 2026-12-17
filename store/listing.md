@@ -9,7 +9,7 @@ Name and summary come from the manifest.
 Category: Productivity > Developer Tools
 Language: English
 Homepage: https://otto.thunk.cc
-Support: https://github.com/alfaoz/otto/issues
+Support: https://github.com/brokenwineglass/otto/issues
 Icon: comes from the zip (`icons/tile-128.png`)
 Screenshots: `screenshot-1.png`, `screenshot-2.png`, `screenshot-3.png`
 Small promo tile: `promo-440x280.png`
@@ -33,7 +33,7 @@ you decide in otto which logins agents can use, and whether each use asks for yo
 
 the extension only talks to otto on your Mac. it sends nothing over the network.
 
-the source code is at https://github.com/alfaoz/otto (GPL-3.0).
+the source code is at https://github.com/brokenwineglass/otto (GPL-3.0).
 ```
 
 ## Privacy
