@@ -70,6 +70,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if parts.count > 2, parts[2] == "back" { draft["focus"] = "cvc" }
                 ui.previewDraft = draft
                 ui.startEdit(nil, kind: k)
+            case "update":
+                // a newer version is out: the menu bar panel offers it
+                Updates.shared.available = "9.9.9"
+                continue
+            case "panel":
+                // the menu bar panel drawn straight to a picture: no click on the icon, which a test copy can't do
+                // while another app is in front
+                if let dir {
+                    let r = ImageRenderer(content: MenuBarPanel().background(Color(nsColor: .windowBackgroundColor)).environment(\.colorScheme, .dark))
+                    r.scale = 2
+                    if let img = r.nsImage, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+                       let png = rep.representation(using: .png, properties: [:]) {
+                        try? png.write(to: URL(filePath: dir).appending(path: "panel.png"))
+                    }
+                }
+                continue
             case "settings-remote":
                 // Settings ▸ Remote, left open: it looks at Tailscale every few seconds while it's in front
                 // Settings opens through the main window's openSettings

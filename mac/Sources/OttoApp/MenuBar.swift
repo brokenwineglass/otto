@@ -150,6 +150,7 @@ struct MenuBarPanel: View {
                 .padding(.horizontal, 14)
                 .padding(.top, 12)
                 .padding(.bottom, 10)
+            if let v = Updates.shared.available { UpdateRow(version: v) { Updates.shared.check() } }
             if let now {
                 NowRow(activity: now)
                     .padding(.horizontal, 8)
@@ -318,6 +319,26 @@ private struct BypassRow: View {
 }
 
 /// Wrong PINs turned remote off: only setting the PIN again at the Mac turns it back on.
+/// A newer otto is out: one click opens the update window, which installs it.
+private struct UpdateRow: View {
+    let version: String
+    let action: () -> Void
+
+    var body: some View {
+        HoverRow(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: "arrow.down.circle.fill")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(.tint)
+                    .frame(width: 20, height: 20)
+                Text("Update to otto \(version)").lineLimit(1)
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(.bottom, 4)
+    }
+}
+
 private struct RemoteLockedRow: View {
     let action: () -> Void
 
