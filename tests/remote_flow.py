@@ -26,7 +26,16 @@ s.close()
 ts = os.path.join(home, "tailscale")
 with open(ts, "w") as f:
     f.write("#!/usr/bin/env python3\nimport json, os, sys\n"
-            "st = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ts.json')))\n"
+            "here = os.path.dirname(os.path.abspath(__file__))\n"
+            # like Tailscale.app's binary: with no terminal and no TAILSCALE_BE_CLI it tries to start the app instead
+            "if not os.environ.get('TAILSCALE_BE_CLI') and not os.environ.get('TERM'):\n"
+            "    print('The Tailscale GUI failed to start'); sys.exit(0)\n"
+            "mode = open(os.path.join(here, 'ts_mode')).read().strip() if os.path.exists(os.path.join(here, 'ts_mode')) else 'up'\n"
+            "if mode == 'off':\n"
+            "    sys.stderr.write('failed to connect to local Tailscale service; is Tailscale running?\\n'); sys.exit(1)\n"
+            "if mode == 'garbled':\n"
+            "    print('something that is not JSON'); sys.exit(0)\n"
+            "st = json.load(open(os.path.join(here, 'ts.json')))\n"
             "if sys.argv[1:3] == ['status', '--json']:\n"
             "    print(json.dumps({'BackendState': 'Running', 'Self': {'ID': 'nSELF', 'UserID': 42, 'TailscaleIPs': ['127.0.0.1', 'fd7a::1']}}))\n"
             "elif sys.argv[1:3] == ['whois', '--json'] and sys.argv[3] in st:\n"
@@ -48,6 +57,10 @@ connecting("phone")
 
 env = dict(os.environ, OTTO_HOME=home, OTTO_DEV_KEY="test-key", OTTO_DEV_AGENT=agents, OTTO_DEV_BROWSER="/",
            OTTO_TAILSCALE=ts, OTTO_REMOTE_PORT=str(PORT))
+env.pop("TERM", None)  # Otto.app's service has no terminal
+def tailscale_is(mode):
+    with open(os.path.join(home, "ts_mode"), "w") as f:
+        f.write(mode)
 lock = threading.Lock()
 waiting, nid = {}, [0]
 mac = {"approve": "hang", "save": "hang"}   # what "the user at the Mac" does
@@ -269,6 +282,28 @@ before = len(asked)
 rc, out = a.otto("fill", "ask-site")
 check("remote on, but the user didn't say they're away: Touch ID on the Mac, no link", rc == 0 and "filled" in out and "http://" not in out
       and asked[-1][0] == "approve" and not asked[-1][1].get("ask"), out)
+
+print("2b. Tailscale comes and goes")
+tailscale_is("off")
+st = call("remote_status")
+check("one look that finds it off is let pass: still up", st["tailscale"] == "running" and st["listening"], json.dumps(st))
+st = call("remote_status")
+check("the next one takes the page down and says Tailscale is off", st["tailscale"] == "stopped" and not st["listening"] and not st["url"]
+      and "is Tailscale running" in (st["error"] or ""), json.dumps(st))
+call("forget_approvals")
+rc, out = a.otto("--remote", "fill", "ask-site")
+check("meanwhile --remote says Tailscale is off, no link", rc != 0 and "Tailscale is off" in out and "http://" not in out, out)
+tailscale_is("up")
+st = call("remote_status")
+check("back on: the page is up again at once", st["tailscale"] == "running" and st["listening"] and st["url"] == f"http://127.0.0.1:{PORT}", json.dumps(st))
+code, _, _, raw = phone("GET", "/r/whatever")
+check("and it loads", code == 200, raw[:80])
+tailscale_is("garbled")
+call("remote_status")
+st = call("remote_status")
+check("an answer otto can't read is an error, not \"turn Tailscale on\"", st["tailscale"] == "error" and "something that is not JSON" in (st["error"] or ""), json.dumps(st))
+tailscale_is("up")
+check("and it's back with the next look", listening() and call("remote_status")["tailscale"] == "running")
 
 print("3. only the user's own devices, never this Mac")
 restart("mac")
