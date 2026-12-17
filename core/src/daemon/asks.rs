@@ -119,6 +119,8 @@ pub(super) struct RemoteRt {
     addr: Option<SocketAddr>,
     task: Option<tokio::task::JoinHandle<()>>,
     tailnet: Tailnet,
+    /// the last look found Tailscale down after it was up, and it was let pass once
+    missed: bool,
     error: Option<String>,
     whois: HashMap<IpAddr, (Instant, Result<Peer, String>)>,
     /// paired device id -> when it last opened something
@@ -484,30 +486,52 @@ impl State {
 
     /// Serve the page on the Mac's Tailscale address while remote is set up and Tailscale is up.
     pub(super) async fn remote_tick(&self, check_tailnet: bool) {
+        // one at a time: a tick can close the page's socket and open it again on the same address
+        static ONE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+        let _one = ONE.lock().await;
         let want = self.remote_conf().await.is_some_and(|c| c.pin.is_some());
         let tn = if want || check_tailnet { Some(remote::tailnet().await) } else { None };
-        {
+        // a socket that's still open but no longer takes connections gets opened again. only when this look finds
+        // Tailscale up at that same address: while it's down the address is gone, and opening it again would fail
+        let serving = self.remote.lock().unwrap().addr;
+        let deaf = match (serving, &tn) {
+            (Some(a), Some(t)) if want && t.state == "running" && t.ip == Some(a.ip()) => !answers(a).await,
+            _ => false,
+        };
+        let redo = {
             let mut rt = self.remote.lock().unwrap();
             if let Some(tn) = tn {
-                rt.tailnet = tn;
+                // one look that finds Tailscale down (it's restarting, the Mac just woke up) doesn't take the page
+                // down: the next look decides
+                let blip = rt.tailnet.state == "running" && tn.state != "running" && !rt.missed;
+                rt.missed = blip;
+                if !blip {
+                    rt.tailnet = tn;
+                }
             }
             let target = if want && rt.tailnet.state == "running" { rt.tailnet.ip.map(|ip| SocketAddr::new(ip, remote::port())) } else { None };
             let dead = rt.task.as_ref().is_some_and(|t| t.is_finished());
-            if rt.addr != target || dead {
-                if let Some(t) = rt.task.take() {
-                    t.abort();
-                }
+            (rt.addr != target || dead || deaf).then(|| {
                 rt.addr = None;
                 rt.error = None;
                 rt.whois.clear();
-                if let Some(a) = target {
-                    match listen(a) {
-                        Ok(l) => {
-                            rt.task = Some(tokio::spawn(self.arc().accept(l)));
-                            rt.addr = Some(a);
-                        }
-                        Err(e) => rt.error = Some(format!("couldn't listen on {a}: {e}")),
+                (rt.task.take(), target)
+            })
+        };
+        if let Some((old, target)) = redo {
+            if let Some(t) = old {
+                t.abort();
+                // done means its socket is closed, so the same address can be taken again
+                let _ = t.await;
+            }
+            if let Some(a) = target {
+                let mut rt = self.remote.lock().unwrap();
+                match listen(a) {
+                    Ok(l) => {
+                        rt.task = Some(tokio::spawn(self.arc().accept(l)));
+                        rt.addr = Some(a);
                     }
+                    Err(e) => rt.error = Some(format!("couldn't listen on {a}: {e}")),
                 }
             }
         }
@@ -928,6 +952,11 @@ enum PinErr {
     Locked,
     /// tries left
     Wrong(u32),
+}
+
+/// The page's socket takes a connection (and drops it: no request comes, so nothing's answered or logged).
+async fn answers(a: SocketAddr) -> bool {
+    matches!(tokio::time::timeout(Duration::from_secs(2), TcpStream::connect(a)).await, Ok(Ok(_)))
 }
 
 fn listen(a: SocketAddr) -> std::io::Result<TcpListener> {
