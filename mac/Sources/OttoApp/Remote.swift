@@ -85,6 +85,7 @@ struct RemoteSettings: View {
     @State private var settingPIN = false
     @State private var confirmOff = false
     @State private var problem: String?
+    @Environment(\.appearsActive) private var appearsActive
 
     private var status: RemoteStatus? { engine.remote }
 
@@ -150,7 +151,16 @@ struct RemoteSettings: View {
             }
         }
         .formStyle(.grouped)
-        .task { await engine.loadRemote() }
+        // Tailscale gets turned on and off while this is open, and the service only looks by itself once a PIN is
+        // set: look again when the window comes to the front, and every few seconds while it's there
+        .task(id: appearsActive) {
+            await engine.loadRemote()
+            while appearsActive, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                if Task.isCancelled { break }
+                await engine.loadRemote()
+            }
+        }
         .sheet(isPresented: $settingPIN) {
             PINSheet(again: status?.pinSet == true) { pin in
                 settingPIN = false
@@ -175,7 +185,7 @@ struct RemoteSettings: View {
             switch s?.tailscale {
             case "running":
                 EmptyView()
-            case "stopped":
+            case "stopped", "error":
                 Button("Open Tailscale") { Tailscale.open() }
             case "missing":
                 Button("Get Tailscale") { NSWorkspace.shared.open(URL(string: "https://tailscale.com/download/mac")!) }
