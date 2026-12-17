@@ -148,17 +148,47 @@ fn cli() -> Option<PathBuf> {
         .find(|p| p.exists())
 }
 
-async fn tailscale(args: &[&str]) -> Result<Value, String> {
-    let exe = cli().ok_or("Tailscale isn't installed")?;
-    let out = tokio::time::timeout(Duration::from_secs(5), tokio::process::Command::new(exe).args(args).kill_on_drop(true).output())
-        .await
-        .map_err(|_| "tailscale didn't answer".to_string())?
-        .map_err(|e| e.to_string())?;
-    if !out.status.success() {
-        let err = String::from_utf8_lossy(&out.stderr);
-        return Err(err.lines().next().unwrap_or("tailscale failed").trim().to_string());
+/// Asking Tailscale went wrong: it answered no (it's off, or that address isn't on the tailnet), or otto got
+/// nothing from it that it can read.
+enum Asked {
+    No(String),
+    NoAnswer(String),
+}
+
+impl Asked {
+    fn text(self) -> String {
+        match self {
+            Asked::No(s) | Asked::NoAnswer(s) => s,
+        }
     }
-    serde_json::from_slice(&out.stdout).map_err(|e| format!("tailscale said something otto can't read: {e}"))
+}
+
+fn first_line(b: &[u8]) -> Option<String> {
+    String::from_utf8_lossy(b).lines().map(str::trim).find(|l| !l.is_empty()).map(String::from)
+}
+
+async fn tailscale(args: &[&str]) -> Result<Value, Asked> {
+    let exe = cli().ok_or_else(|| Asked::NoAnswer("Tailscale isn't installed".into()))?;
+    // Tailscale.app's binary is its command line only when it sees a terminal (TERM) or TAILSCALE_BE_CLI. Started
+    // by Otto.app there's neither: it tries to start a second Tailscale.app, prints that it couldn't and exits 0.
+    let run = tokio::process::Command::new(exe)
+        .args(args)
+        .env("TAILSCALE_BE_CLI", "1")
+        .stdin(std::process::Stdio::null())
+        .kill_on_drop(true)
+        .output();
+    let out = match tokio::time::timeout(Duration::from_secs(5), run).await {
+        Err(_) => return Err(Asked::NoAnswer("Tailscale didn't answer in 5 seconds".into())),
+        Ok(Err(e)) => return Err(Asked::NoAnswer(format!("otto couldn't run Tailscale: {e}"))),
+        Ok(Ok(out)) => out,
+    };
+    if !out.status.success() {
+        return Err(Asked::No(first_line(&out.stderr).unwrap_or_else(|| "tailscale failed".into())));
+    }
+    serde_json::from_slice(&out.stdout).map_err(|_| {
+        let said = first_line(&out.stdout).or_else(|| first_line(&out.stderr)).unwrap_or_else(|| "nothing".into());
+        Asked::NoAnswer(format!("otto can't read Tailscale's answer: {said}"))
+    })
 }
 
 pub async fn tailnet() -> Tailnet {
@@ -166,7 +196,9 @@ pub async fn tailnet() -> Tailnet {
         return Tailnet { state: "missing".into(), ..Default::default() };
     }
     match tailscale(&["status", "--json"]).await {
-        Err(e) => Tailnet { state: "stopped".into(), error: Some(e), ..Default::default() },
+        Err(Asked::No(e)) => Tailnet { state: "stopped".into(), error: Some(e), ..Default::default() },
+        // not "stopped": the app would tell the user to turn on a Tailscale that's on
+        Err(Asked::NoAnswer(e)) => Tailnet { state: "error".into(), error: Some(e), ..Default::default() },
         Ok(v) => {
             let me = &v["Self"];
             let ip = me["TailscaleIPs"].as_array().into_iter().flatten().filter_map(|i| i.as_str()?.parse::<IpAddr>().ok()).find(IpAddr::is_ipv4);
@@ -183,7 +215,7 @@ pub async fn tailnet() -> Tailnet {
 }
 
 pub async fn whois(ip: IpAddr) -> Result<Peer, String> {
-    let v = tailscale(&["whois", "--json", &ip.to_string()]).await?;
+    let v = tailscale(&["whois", "--json", &ip.to_string()]).await.map_err(Asked::text)?;
     let n = &v["Node"];
     let first_label = n["Name"].as_str().and_then(|s| s.split('.').next()).filter(|s| !s.is_empty());
     let name = n["ComputedName"].as_str().filter(|s| !s.is_empty()).or(first_label).or(n["Hostinfo"]["Hostname"].as_str()).unwrap_or("a device");
