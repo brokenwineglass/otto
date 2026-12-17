@@ -35,7 +35,7 @@ struct KnownBrowser: Identifiable, Hashable {
 
     /// The extension's Chrome Web Store page, in this browser.
     func openExtensionListing() {
-        guard let app = url, let page = URL(string: "https://otto.alfaoz.dev/extension") else { return }
+        guard let app = url, let page = URL(string: "https://otto.thunk.cc/extension") else { return }
         NSWorkspace.shared.open([page], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
     }
 

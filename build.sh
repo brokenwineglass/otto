@@ -38,7 +38,7 @@ plist "Set :CFBundleVersion $version"
 # updates: only release builds have a feed (a dev build never replaces itself). the feed and each download
 # must carry otto's EdDSA signature (SUPublicEDKey in Info.plist), checked before anything is unpacked
 if $release; then
-  plist "Add :SUFeedURL string https://otto.alfaoz.dev/appcast.xml"
+  plist "Add :SUFeedURL string https://otto.thunk.cc/appcast.xml"
   plist "Add :SURequireSignedFeed bool true"
   plist "Add :SUVerifyUpdateBeforeExtraction bool true"
   plist "Add :SUEnableAutomaticChecks bool true"

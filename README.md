@@ -3,12 +3,12 @@
 A password vault your coding agents can use. Through otto they log into websites and Mac apps, enter
 2FA codes, fill cards at checkout and run sudo. The passwords stay on your Mac.
 
-Download it at [otto.alfaoz.dev](https://otto.alfaoz.dev). It needs macOS 26 or later.
+Download it at [otto.thunk.cc](https://otto.thunk.cc). It needs macOS 26 or later.
 
 ## Setup
 
 1. Drag otto into Applications and open it.
-2. Add [the extension](https://otto.alfaoz.dev/extension) to Chrome, Brave, Edge, Arc, Dia, Helium,
+2. Add [the extension](https://otto.thunk.cc/extension) to Chrome, Brave, Edge, Arc, Dia, Helium,
    Vivaldi, Opera, Comet or ChatGPT Atlas.
 3. Connect your agents in Settings → Agents. Codex, Cursor, Gemini CLI, Windsurf, opencode, T3 Code and
    the Claude app each have a Connect button. In Claude Code, run:
@@ -79,7 +79,7 @@ core/       Rust: the vault, service, CLI, MCP server, browser helper and import
 mac/        the SwiftUI app
 extension/  the Chrome extension
 plugin/     the Claude Code plugin
-site/       otto.alfaoz.dev
+site/       otto.thunk.cc
 store/      the Chrome Web Store listing and images
 tests/      service and browser tests
 testsite/   a fake login site with a password, 2FA and a setup QR code

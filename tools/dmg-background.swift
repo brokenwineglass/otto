@@ -57,7 +57,7 @@ func render(scale: CGFloat, to url: URL) {
 
     text("otto", font(15, "SemiBold"), 1, at: CGPoint(x: 40, y: 34))
     text(version, font(11, "Regular"), 0.55, at: CGPoint(x: W - 40, y: 37), right: true)
-    text("otto.alfaoz.dev", font(11, "Regular"), 0.55, at: CGPoint(x: 40, y: H - 52))
+    text("otto.thunk.cc", font(11, "Regular"), 0.55, at: CGPoint(x: 40, y: H - 52))
 
     NSGraphicsContext.restoreGraphicsState()
     try! rep.representation(using: .png, properties: [:])!.write(to: url)

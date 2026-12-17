@@ -6,7 +6,7 @@ import datetime, html, json, os, sys
 
 site, version, length, signature = sys.argv[1:5]
 notes_file = sys.argv[5] if len(sys.argv) > 5 and sys.argv[5] else None
-BASE = "https://otto.alfaoz.dev"
+BASE = "https://otto.thunk.cc"
 MIN_OS = "26.0"
 
 path = os.path.join(site, "releases.json")

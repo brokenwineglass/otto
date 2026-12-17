@@ -1,7 +1,7 @@
 import Sparkle
 import SwiftUI
 
-/// Updates through Sparkle, from the appcast on otto.alfaoz.dev. An update has to pass three checks before
+/// Updates through Sparkle, from the appcast on otto.thunk.cc. An update has to pass three checks before
 /// it's installed: the feed itself is signed with otto's EdDSA key (SURequireSignedFeed), the download is
 /// signed with it too (checked before it's unpacked), and the app inside carries the same Developer ID as
 /// this one. The public key is in Info.plist; the private one stays in the keychain of the Mac that builds

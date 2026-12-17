@@ -8,7 +8,7 @@ Name and summary come from the manifest.
 
 Category: Productivity > Developer Tools
 Language: English
-Homepage: https://otto.alfaoz.dev
+Homepage: https://otto.thunk.cc
 Support: https://github.com/alfaoz/otto/issues
 Icon: comes from the zip (`icons/tile-128.png`)
 Screenshots: `screenshot-1.png`, `screenshot-2.png`, `screenshot-3.png`
@@ -19,7 +19,7 @@ Description:
 ```
 otto is a password vault your coding agents can use. this extension is how otto reaches your browser.
 
-it needs the otto app for Mac (macOS 26 or later), which is free: https://otto.alfaoz.dev
+it needs the otto app for Mac (macOS 26 or later), which is free: https://otto.thunk.cc
 
 when an agent asks, otto can:
 - fill a login into the tab on that login's own site
@@ -82,7 +82,7 @@ Data usage. Tick these (Google asks for this even when data stays on the device)
 
 Tick all three certifications.
 
-Privacy policy: https://otto.alfaoz.dev/privacy
+Privacy policy: https://otto.thunk.cc/privacy
 
 ## Test instructions
 
@@ -93,7 +93,7 @@ Additional instructions (500 characters at most):
 ```
 Needs a Mac on macOS 26 or later.
 
-1. Install otto from https://otto.alfaoz.dev and open it.
+1. Install otto from https://otto.thunk.cc and open it.
 2. Click this extension's icon. It should say "connected".
 3. In otto, add a login named test, site the-internet.herokuapp.com, with the username and password above.
 4. Open https://the-internet.herokuapp.com/login

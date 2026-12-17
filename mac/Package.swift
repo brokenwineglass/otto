@@ -5,7 +5,7 @@ let package = Package(
     name: "OttoApp",
     platforms: [.macOS("26.0")],
     dependencies: [
-        // updates: EdDSA-signed appcast on otto.alfaoz.dev
+        // updates: EdDSA-signed appcast on otto.thunk.cc
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.7.0"),
     ],
     targets: [
