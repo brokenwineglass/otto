@@ -3,7 +3,16 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 --><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
   <channel>
     <title>otto</title>
-    <link>https://otto.alfaoz.dev/appcast.xml</link>
+    <link>https://otto.thunk.cc/appcast.xml</link>
+    <item>
+      <title>otto 0.1.2</title>
+      <pubDate>Thu, 17 Dec 2026 10:43:38 +0000</pubDate>
+      <sparkle:version>0.1.2</sparkle:version>
+      <sparkle:shortVersionString>0.1.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<ul><li>Settings ▸ Remote sees Tailscale when it&#x27;s on: it said &quot;not connected&quot; unless otto was started from a terminal</li><li>the phone page stays up through a quick Tailscale restart, and comes back by itself</li><li>Settings ▸ Remote updates when you turn Tailscale on or off</li><li>otto&#x27;s website moved to otto.thunk.cc</li></ul>]]></description>
+      <enclosure url="https://otto.thunk.cc/download/otto-0.1.2.dmg" length="5152147" type="application/octet-stream" sparkle:edSignature="X37I8wlGnZAuaxkJKiQBWpB8g3TFaEQztg+VWyVNP/zRWaurY2ycluooVJRrRqfEFK4jHqtf3uUhv1WqzCuMCQ=="></enclosure>
+    </item>
     <item>
       <title>otto 0.1.1</title>
       <pubDate>Tue, 03 Nov 2026 23:39:36 +0000</pubDate>
@@ -11,7 +20,7 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
       <sparkle:shortVersionString>0.1.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
       <description><![CDATA[<ul><li>your browser reconnects to otto by itself after an update</li></ul>]]></description>
-      <enclosure url="https://otto.alfaoz.dev/download/otto-0.1.1.dmg" length="5140248" type="application/octet-stream" sparkle:edSignature="Q1s4TJcH+rarn0KT3B9qM4LTNqxwB6wmp4z4lJcBq5ITG+cv6vOhXl62rrwyyQhsyvD8a49UqYAOEiZDDpPTAg=="></enclosure>
+      <enclosure url="https://otto.thunk.cc/download/otto-0.1.1.dmg" length="5140248" type="application/octet-stream" sparkle:edSignature="Q1s4TJcH+rarn0KT3B9qM4LTNqxwB6wmp4z4lJcBq5ITG+cv6vOhXl62rrwyyQhsyvD8a49UqYAOEiZDDpPTAg=="></enclosure>
     </item>
     <item>
       <title>otto 0.1.0</title>
@@ -19,10 +28,10 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
       <sparkle:version>0.1.0</sparkle:version>
       <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://otto.alfaoz.dev/download/otto-0.1.0.dmg" length="5137875" type="application/octet-stream" sparkle:edSignature="9TQ6L5QjHjjwsDrYHQOZPT2rTSJP+ejvxVrTkStp1B4aP2hNK8i+UFVYrBL/+CrvWZ1r4lKiitEEbzE+c7HIDQ=="></enclosure>
+      <enclosure url="https://otto.thunk.cc/download/otto-0.1.0.dmg" length="5137875" type="application/octet-stream" sparkle:edSignature="9TQ6L5QjHjjwsDrYHQOZPT2rTSJP+ejvxVrTkStp1B4aP2hNK8i+UFVYrBL/+CrvWZ1r4lKiitEEbzE+c7HIDQ=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: zXpPoedbn4KHC3nYyIsBny76Xu19im3DlWfPbXnjXvCQDC7wNPCq0q4GMFGLGpPlLCNALYKuMjo5kaHnCOE3BA==
-length: 1696
+edSignature: VjSBeOkTiKXP4GjVvm5IGlipPqvRcPTZnNodRbBW3hTkrCdRPNuSPAUTFcBvp4aVegywKuhSEEwcTZR64DFrCw==
+length: 2636
 -->

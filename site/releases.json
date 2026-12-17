@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.1.2",
+    "date": "Thu, 17 Dec 2026 10:43:38 +0000",
+    "length": 5152147,
+    "ed_signature": "X37I8wlGnZAuaxkJKiQBWpB8g3TFaEQztg+VWyVNP/zRWaurY2ycluooVJRrRqfEFK4jHqtf3uUhv1WqzCuMCQ==",
+    "notes": [
+      "Settings ▸ Remote sees Tailscale when it's on: it said \"not connected\" unless otto was started from a terminal",
+      "the phone page stays up through a quick Tailscale restart, and comes back by itself",
+      "Settings ▸ Remote updates when you turn Tailscale on or off",
+      "otto's website moved to otto.thunk.cc"
+    ]
+  },
+  {
     "version": "0.1.1",
     "date": "Tue, 03 Nov 2026 23:39:36 +0000",
     "length": 5140248,
