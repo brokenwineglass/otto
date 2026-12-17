@@ -28,7 +28,7 @@ use asks::Change;
 use crate::{
     audit::{Audit, Event},
     paths,
-    peer::{self, BrowserSig, Client, Grant, Verdict},
+    peer::{self, BrowserSig, Client, Grant, SeenBrowser, Verdict},
     proto::*,
     totp::Totp,
     vault::{base_domain, main_field, normalize_site, parse_expiry, site_matches, Consent, EntryInfo, EntryPatch, Policy, Vault, Waits, TRASH_DAYS},
@@ -283,9 +283,25 @@ impl State {
                     None => Err("can't identify the bridge process".into()),
                 };
                 let verdict = match verdict {
-                    Ok(Verdict::Trusted(browser)) => Ok((browser, None)),
-                    Ok(Verdict::Unknown(sig)) => self.trust_browser(&sig).await.map(|_| (sig.name.clone(), Some((sig.bundle, sig.team)))),
-                    Ok(Verdict::Outdated(name)) => Err(Fail::new("relaunch", format!("{name} updated itself while running. relaunch it and otto can connect."))),
+                    Ok(check) => match check.verdict {
+                        Verdict::Trusted(browser) => {
+                            self.remember_browser(check.process, &browser, None).await;
+                            Ok((browser, None))
+                        }
+                        Verdict::Unknown(sig) => match self.trust_browser(&sig).await {
+                            Ok(()) => {
+                                let allowed = Some((sig.bundle.clone(), sig.team.clone()));
+                                self.remember_browser(check.process, &sig.name, allowed.clone()).await;
+                                Ok((sig.name.clone(), allowed))
+                            }
+                            Err(f) => Err(f),
+                        },
+                        // updated itself on disk while running: fine if it's the very process that passed before
+                        Verdict::Outdated(name) => match self.seen_browser(check.process.as_deref()).await {
+                            Some(seen) => Ok((seen.name, seen.allowed)),
+                            None => Err(Fail::new("relaunch", format!("{name} updated itself while running. relaunch it and otto can connect."))),
+                        },
+                    },
                     Err(why) => Err(Fail::new("denied", why)),
                 };
                 match verdict {
@@ -309,6 +325,39 @@ impl State {
                 let r = st.handle(&client, &req.op, &req.args).await;
                 let _ = tx.send(response(req.id, &r).to_string());
             });
+        }
+    }
+
+    /// Keeps a browser process that passed the full check, so it still counts once the browser updates itself
+    /// on disk (its code is then no longer what's on disk, and codesign can't vouch for it any more). Only the
+    /// processes still running are kept.
+    async fn remember_browser(&self, process: Option<String>, name: &str, allowed: Option<(String, String)>) {
+        let Some(process) = process else { return };
+        let seen = SeenBrowser { process, name: name.to_string(), allowed };
+        let Ok(list) = self.with_vault(|v| Ok(v.seen_browsers())).await else { return };
+        if list.contains(&seen) {
+            return;
+        }
+        let _ = self
+            .with_vault_mut(|v| {
+                let mut list = v.seen_browsers();
+                list.retain(|s| s.process != seen.process && s.running());
+                list.push(seen);
+                v.set_seen_browsers(&list);
+                Ok(())
+            })
+            .await;
+    }
+
+    /// The browser process passed the full check before, and the kernel says it still runs that same code.
+    /// One the user allowed still has to be allowed.
+    async fn seen_browser(&self, process: Option<&str>) -> Option<SeenBrowser> {
+        let process = process?;
+        let (seen, allowed) = self.with_vault(|v| Ok((v.seen_browsers(), v.trusted_browsers()))).await.ok()?;
+        let s = seen.into_iter().find(|s| s.process == process)?;
+        match &s.allowed {
+            Some((bundle, team)) if !allowed.iter().any(|b| &b.bundle == bundle && &b.team == team) => None,
+            _ => Some(s),
         }
     }
 

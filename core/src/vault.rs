@@ -45,6 +45,8 @@ const F_SECRET: &str = "otto.secret";
 const F_COMMANDS: &str = "otto.commands";
 /// browsers the user allowed (beyond the ones otto pins), in the root group's custom data
 const D_BROWSERS: &str = "otto.browsers";
+/// browser processes that passed the full check (see peer::SeenBrowser)
+const D_SEEN_BROWSERS: &str = "otto.browser_processes";
 /// remote: the PIN's hash and the paired devices (see remote.rs), in the root group's custom data
 const D_REMOTE: &str = "otto.remote";
 const D_WAITS: &str = "otto.waits";
@@ -586,6 +588,22 @@ impl Vault {
             last_modification_time: Some(chrono::Utc::now().naive_utc()),
         };
         self.db.root_mut().custom_data.insert(D_BROWSERS.into(), item);
+    }
+
+    pub fn seen_browsers(&self) -> Vec<crate::peer::SeenBrowser> {
+        match self.db.root().custom_data.get(D_SEEN_BROWSERS).and_then(|i| i.value.as_ref()) {
+            Some(keepass::db::CustomDataValue::String(s)) => serde_json::from_str(s).unwrap_or_default(),
+            _ => vec![],
+        }
+    }
+
+    /// Does not save.
+    pub fn set_seen_browsers(&mut self, list: &[crate::peer::SeenBrowser]) {
+        let item = keepass::db::CustomDataItem {
+            value: Some(keepass::db::CustomDataValue::String(serde_json::to_string(list).unwrap_or_default())),
+            last_modification_time: Some(chrono::Utc::now().naive_utc()),
+        };
+        self.db.root_mut().custom_data.insert(D_SEEN_BROWSERS.into(), item);
     }
 
     pub fn waits(&self) -> Waits {

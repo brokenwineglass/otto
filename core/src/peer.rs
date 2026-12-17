@@ -411,6 +411,35 @@ pub struct BrowserSig {
     pub path: String,
 }
 
+/// What `verify_bridge` found, and the browser process as the kernel pins it.
+pub struct BridgeCheck {
+    pub verdict: Verdict,
+    /// "pid:start:cdhash" of the browser, while the kernel vouches that its code is intact (`running_code`).
+    /// otto keeps it for a browser that passed the full check, so that very process still counts after the
+    /// browser updates itself on disk
+    pub process: Option<String>,
+}
+
+/// A browser process that passed the full check (kept in the vault, so nothing without the key can add one).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SeenBrowser {
+    /// `BridgeCheck::process`
+    pub process: String,
+    pub name: String,
+    /// a browser otto doesn't pin, that the user allowed: its bundle id and team, so taking that back counts
+    #[serde(default)]
+    pub allowed: Option<(String, String)>,
+}
+
+impl SeenBrowser {
+    /// Its process is still the one that was checked.
+    pub fn running(&self) -> bool {
+        let mut it = self.process.split(':');
+        let (Some(pid), Some(start)) = (it.next().and_then(|p| p.parse().ok()), it.next().and_then(|s| s.parse().ok())) else { return false };
+        proc_start(pid) == Some(start)
+    }
+}
+
 pub enum Verdict {
     Trusted(String),
     /// signed with a Developer ID but not one otto knows: the user has to allow it
@@ -470,13 +499,27 @@ fn signature(pid: i32, exe: &std::path::Path) -> Result<BrowserSig, String> {
 /// The bridge must be this very binary, launched directly by a real browser. A process that runs
 /// `otto` itself and pretends to be Chrome gets refused, so it can't receive passwords meant for a page.
 #[cfg(target_os = "macos")]
-pub fn verify_bridge(pid: i32, self_exe: &std::path::Path) -> Result<Verdict, String> {
+pub fn verify_bridge(pid: i32, self_exe: &std::path::Path) -> Result<BridgeCheck, String> {
+    let (ppid, _) = proc_info(pid).ok_or("can't see the bridge's parent")?;
+    // the browser as the kernel pins it, before and after the check: the same process with the same code
+    let before = browser_process(ppid);
+    let verdict = bridge_verdict(pid, ppid, self_exe)?;
+    let process = before.filter(|b| browser_process(ppid).as_ref() == Some(b));
+    Ok(BridgeCheck { verdict, process })
+}
+
+#[cfg(target_os = "macos")]
+fn browser_process(pid: i32) -> Option<String> {
+    Some(format!("{pid}:{}:{}", proc_start(pid)?, running_code(pid)?))
+}
+
+#[cfg(target_os = "macos")]
+fn bridge_verdict(pid: i32, ppid: i32, self_exe: &std::path::Path) -> Result<Verdict, String> {
     let exe = proc_path(pid).ok_or("can't see the bridge process")?;
     let same = |a: &std::path::Path, b: &std::path::Path| a.canonicalize().ok() == b.canonicalize().ok();
     if !same(&exe, self_exe) {
         return Err(format!("bridge is {} instead of otto itself", exe.display()));
     }
-    let (ppid, _) = proc_info(pid).ok_or("can't see the bridge's parent")?;
     let parent = proc_path(ppid).ok_or("can't see the browser process")?;
     // test browsers (e.g. Chrome for Testing) can be allowed while developing
     if let Ok(prefix) = std::env::var("OTTO_DEV_BROWSER") {
@@ -502,6 +545,33 @@ pub fn verify_bridge(pid: i32, self_exe: &std::path::Path) -> Result<Verdict, St
 #[cfg(target_os = "macos")]
 extern "C" {
     fn csops(pid: libc::pid_t, ops: libc::c_uint, useraddr: *mut libc::c_void, usersize: libc::size_t) -> libc::c_int;
+}
+
+/// A running process's code by the kernel's word: the hash of its code directory ("cdhash"), which pins the
+/// exact code, while the kernel says it's validly signed, can't have had its code changed (killed on a bad
+/// page, or the hardened runtime) and has no debugger in it. It says nothing about who signed it: that takes
+/// codesign's full check, which `verify_bridge` does before anything is kept.
+#[cfg(target_os = "macos")]
+fn running_code(pid: i32) -> Option<String> {
+    const CS_OPS_STATUS: libc::c_uint = 0;
+    const CS_OPS_CDHASH: libc::c_uint = 5;
+    const CS_VALID: u32 = 0x1;
+    const CS_HARD: u32 = 0x100;
+    const CS_KILL: u32 = 0x200;
+    const CS_RUNTIME: u32 = 0x1_0000;
+    const CS_DEBUGGED: u32 = 0x1000_0000;
+    let mut flags: u32 = 0;
+    if unsafe { csops(pid, CS_OPS_STATUS, &mut flags as *mut u32 as *mut libc::c_void, 4) } != 0 {
+        return None;
+    }
+    if flags & CS_VALID == 0 || flags & (CS_HARD | CS_KILL | CS_RUNTIME) == 0 || flags & CS_DEBUGGED != 0 {
+        return None;
+    }
+    let mut hash = [0u8; 20];
+    if unsafe { csops(pid, CS_OPS_CDHASH, hash.as_mut_ptr() as *mut libc::c_void, hash.len()) } != 0 {
+        return None;
+    }
+    Some(data_encoding::HEXLOWER.encode(&hash))
 }
 
 /// Apple's own code, by the kernel's word: validly signed and part of the OS. (codesign can't check sudo:
@@ -570,12 +640,12 @@ pub fn parent_is_sudo() -> bool {
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn verify_bridge(pid: i32, self_exe: &std::path::Path) -> Result<Verdict, String> {
+pub fn verify_bridge(pid: i32, self_exe: &std::path::Path) -> Result<BridgeCheck, String> {
     let exe = proc_path(pid).ok_or("can't see the bridge process")?;
     if exe.canonicalize().ok() != self_exe.canonicalize().ok() {
         return Err("bridge isn't otto itself".into());
     }
-    Ok(Verdict::Trusted("browser".into()))
+    Ok(BridgeCheck { verdict: Verdict::Trusted("browser".into()), process: None })
 }
 
 
