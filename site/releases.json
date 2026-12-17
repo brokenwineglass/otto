@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.3",
+    "date": "Thu, 17 Dec 2026 11:08:46 +0000",
+    "length": 5173701,
+    "ed_signature": "m/eRh1sTRpYdV91HKYulefQXn0XkPEMoMcLk7l8rgDev08dqgQubc1CHOT5n20lrGC8T08UXCV5Go0TttALmBQ==",
+    "notes": [
+      "a browser that updated itself while running (Chrome does) stays connected: no more relaunching it",
+      "when a new otto is out, the menu bar says so, with a button to update",
+      "otto looks for a new version every minute"
+    ]
+  },
+  {
     "version": "0.1.2",
     "date": "Thu, 17 Dec 2026 10:43:38 +0000",
     "length": 5152147,

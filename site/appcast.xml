@@ -5,6 +5,15 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>otto</title>
     <link>https://otto.thunk.cc/appcast.xml</link>
     <item>
+      <title>otto 0.1.3</title>
+      <pubDate>Thu, 17 Dec 2026 11:08:46 +0000</pubDate>
+      <sparkle:version>0.1.3</sparkle:version>
+      <sparkle:shortVersionString>0.1.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<ul><li>a browser that updated itself while running (Chrome does) stays connected: no more relaunching it</li><li>when a new otto is out, the menu bar says so, with a button to update</li><li>otto looks for a new version every minute</li></ul>]]></description>
+      <enclosure url="https://otto.thunk.cc/download/otto-0.1.3.dmg" length="5173701" type="application/octet-stream" sparkle:edSignature="m/eRh1sTRpYdV91HKYulefQXn0XkPEMoMcLk7l8rgDev08dqgQubc1CHOT5n20lrGC8T08UXCV5Go0TttALmBQ=="></enclosure>
+    </item>
+    <item>
       <title>otto 0.1.2</title>
       <pubDate>Thu, 17 Dec 2026 10:43:38 +0000</pubDate>
       <sparkle:version>0.1.2</sparkle:version>
@@ -32,6 +41,6 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: VjSBeOkTiKXP4GjVvm5IGlipPqvRcPTZnNodRbBW3hTkrCdRPNuSPAUTFcBvp4aVegywKuhSEEwcTZR64DFrCw==
-length: 2636
+edSignature: g2ELJSOo3dzcWFpp/5lPsxkLpAc1tZKHc/GlDbNnSLrx0hOrnY7aOEv3M5lMG/rHliZDVh1D++Mu/k+rGNClDA==
+length: 3467
 -->
