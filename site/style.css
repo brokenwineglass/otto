@@ -316,6 +316,9 @@ section p + p { margin-top: 1rem; }
 .foot .by { display: flex; align-items: center; gap: 2.5ch; }
 .foot .mark { color: var(--ink); font-size: 1.125rem; }
 .foot p { margin: 0; }
+/* broken wineglass studio's sign, gray like the words next to it */
+.foot .studio { display: inline-block; width: 1.2em; height: 1.2em; margin-right: 1ch; vertical-align: -.25em; background: currentColor;
+  -webkit-mask: url(img/studio.svg) center / contain no-repeat; mask: url(img/studio.svg) center / contain no-repeat; }
 .foot nav { display: flex; gap: 3ch; }
 .foot nav a { text-decoration: none; }
 .foot nav a:hover { color: var(--ink); text-decoration: underline; }
